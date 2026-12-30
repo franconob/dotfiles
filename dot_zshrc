@@ -17,15 +17,27 @@ autoload -Uz _zinit
 ### End of Zinit's installer chunk
 
 # Add in zsh plugins
-zinit light zsh-users/zsh-syntax-highlighting
+# Order matters: completions -> compinit -> fzf-tab -> autosuggestions
+#                -> syntax-highlighting -> history-substring-search
+zinit ice blockf
 zinit light zsh-users/zsh-completions
-zinit light zsh-users/zsh-autosuggestions
-zinit light zsh-users/zsh-history-substring-search
-zinit light Aloxaf/fzf-tab
 zinit light olets/zsh-abbr
 
 zinit snippet OMZP::command-not-found
 zinit snippet OMZP::git
+
+# OMZP::git's aliases and the zsh-abbr git abbreviations call git_current_branch,
+# which lives in OMZ's lib/git.zsh and is not loaded by the snippet alone.
+git_current_branch() {
+  local ref
+  ref=$(command git symbolic-ref --quiet HEAD 2>/dev/null)
+  local ret=$?
+  if [[ $ret != 0 ]]; then
+    [[ $ret == 128 ]] && return  # not a git repo
+    ref=$(command git rev-parse --short HEAD 2>/dev/null) || return
+  fi
+  echo ${ref#refs/heads/}
+}
 
 # Load completions
 if [[ -d "$HOME/.local/share/zinit/completions" ]]; then
@@ -36,8 +48,22 @@ fi
 
 command mkdir -p "$HOME/.cache/zsh"
 autoload -Uz compinit
-compinit -d "$HOME/.cache/zsh/zcompdump-${ZSH_VERSION}"
+# Full compinit (security check + rebuild) at most once a day; otherwise trust the cached dump
+_zcompdump="$HOME/.cache/zsh/zcompdump-${ZSH_VERSION}"
+_zcompdump_stale=( $_zcompdump(N.mh+24) )
+if [[ ! -f $_zcompdump ]] || (( $#_zcompdump_stale )); then
+  compinit -d "$_zcompdump"
+else
+  compinit -C -d "$_zcompdump"
+fi
+unset _zcompdump _zcompdump_stale
 zinit cdreplay -q
+
+# Plugins that must load after compinit (and in this order)
+zinit light Aloxaf/fzf-tab
+zinit light zsh-users/zsh-autosuggestions
+zinit light zsh-users/zsh-syntax-highlighting
+zinit light zsh-users/zsh-history-substring-search
 
 
 # --- FZF ---
@@ -49,7 +75,7 @@ fi
 
 # Set up fzf theme
 fg="#CBE0F0"
-bg="#011628"
+bg="-1"  # inherit the terminal background
 bg_highlight="#143652"
 purple="#B388FF"
 blue="#06BCE4"
@@ -101,13 +127,7 @@ export BAT_THEME=tokyonight_night
 alias cat="bat"
 
 # --- Eza (better ls) ---
-alias ls="eza --color=always --long --git --no-filesize --icons=always --no-time"
-
-# --- The fuck ---
-# thefuck alias
-if command -v thefuck >/dev/null; then
-  eval "$(thefuck --alias)"
-fi
+alias ls="eza --color=auto --long --git --no-filesize --icons=auto --no-time"
 
 # --- Zoxide (better cd) ---
 
@@ -115,21 +135,21 @@ typeset -U path PATH
 
 # keybindings
 bindkey -e
+
+# Treat "/" as a word separator so Option+Left/Right and Ctrl-w stop at path segments
+WORDCHARS=${WORDCHARS//\//}
 bindkey '^p' history-substring-search-up
 bindkey '^n' history-substring-search-down
 bindkey '^[[5~' autosuggest-accept
 
 # history setup
 HISTFILE=$HOME/.zhistory
-HISTSIZE=5000
+HISTSIZE=50000
 SAVEHIST=$HISTSIZE
-setopt appendhistory
+setopt share_history        # implies incremental append (so no appendhistory)
 setopt hist_ignore_space
-setopt share_history
 setopt hist_ignore_all_dups
 setopt hist_save_no_dups
-setopt hist_expire_dups_first
-setopt hist_ignore_dups
 setopt hist_find_no_dups
 setopt hist_verify
 
@@ -142,18 +162,22 @@ bindkey '^[[B' history-substring-search-down
 # Completion styling
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' menu no
-#zstyle ':completion:*' list-colors "#{(s.:.)LS_COLORS}"
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+# fzf-tab previews ($realpath = path being completed, $word = candidate)
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --tree --level=2 --color=always --icons=auto $realpath | head -100'
+zstyle ':fzf-tab:complete:(ls|bat|cat|nvim|vim|code|cursor):*' fzf-preview \
+  '[[ -d $realpath ]] && eza --tree --level=1 --color=always --icons=auto $realpath || bat -n --color=always --line-range :200 $realpath'
+zstyle ':fzf-tab:complete:git-(checkout|switch|branch|merge|rebase):*' fzf-preview \
+  'git log --oneline --graph --color=always -20 $word'
+zstyle ':fzf-tab:*' switch-group '<' '>'
+#zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
 if [[ -s "$HOME/.atuin/bin/env" ]]; then
   source "$HOME/.atuin/bin/env"
 fi
 
 if [[ -o interactive && -t 0 && -t 1 ]] && command -v atuin >/dev/null; then
-  eval "$(atuin init zsh)"
+  eval "$(atuin init zsh --disable-up-arrow)"
 fi
 
 export PATH="$HOME/.local/bin:$PATH"
@@ -170,3 +194,7 @@ if command -v zoxide >/dev/null; then
   eval "$(zoxide init zsh --cmd cd)"
 fi
 
+
+# proto
+export PROTO_HOME="$HOME/.proto";
+export PATH="$PROTO_HOME/shims:$PROTO_HOME/bin:$PATH";

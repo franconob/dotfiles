@@ -28,7 +28,7 @@ final_space = true
 
 [transient_prompt]
   template = '➜ '
-  background = 'p:t-background'
+  background = 'transparent'
   foreground_templates = ['{{ if gt .Code 0}}red{{end}}', '{{ if eq .Code 0}}magenta{{end}}']
 
 [[blocks]]
@@ -56,11 +56,11 @@ final_space = true
       style = 'full'
 
   [[blocks.segments]]
-    template = '({{ .HEAD}})'
+    template = '({{ .HEAD }}{{ if .BranchStatus }} {{ .BranchStatus }}{{ end }}{{ if .Working.Changed }} {{ .Working.String }}{{ end }}{{ if .Staging.Changed }} {{ .Staging.String }}{{ end }})'
     foreground = 'p:light-sky-blue'
     type = 'git'
     style = 'plain'
-    foreground_templates = ['{{ if or (.Working.Changed) (.Staging.Changed) }}p:terminal-red{{ end }}', '{{ if gt .Ahead 0 }}⇡{{ end }}', '{{ if gt .Behind 0 }}⇣{{ end }}']
+    foreground_templates = ['{{ if or (.Working.Changed) (.Staging.Changed) }}p:terminal-red{{ end }}']
 
     [blocks.segments.options]
       branch_icon = ' '

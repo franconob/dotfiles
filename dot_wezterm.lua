@@ -7,8 +7,16 @@ config.font = wezterm.font("MesloLGS Nerd Font Mono")
 config.font_size = 15
 
 config.default_prog = { "/bin/zsh", "-l" }
-config.window_close_confirmation = "NeverPrompt"
+-- prompts only when something besides an idle shell is running
+config.window_close_confirmation = "AlwaysPrompt"
 config.automatically_reload_config = true
+
+-- Shift+Enter newline in Claude Code and richer key reporting in nvim
+config.enable_kitty_keyboard = true
+-- don't resize the window on font-size changes (fights AeroSpace tiling)
+config.adjust_window_size_when_changing_font_size = false
+config.audible_bell = "Disabled"
+config.inactive_pane_hsb = { saturation = 0.9, brightness = 0.75 }
 
 config.front_end = "WebGpu"
 config.max_fps = 120
@@ -52,6 +60,14 @@ config.keys = {
   { key = "w", mods = "LEADER", action = act.ShowLauncherArgs({ flags = "FUZZY|WORKSPACES|TABS" }) },
   { key = "s", mods = "LEADER", action = act.ShowLauncherArgs({ flags = "FUZZY|DOMAINS" }) },
   { key = "[", mods = "LEADER", action = act.ActivateCopyMode },
+  -- Leader + Ctrl-a sends a literal Ctrl-a to the shell (beginning-of-line)
+  { key = "a", mods = "LEADER|CTRL", action = act.SendKey({ key = "a", mods = "CTRL" }) },
+  -- iTerm-style splits
+  { key = "d", mods = "CMD", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+  { key = "d", mods = "CMD|SHIFT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+  -- Option+Left/Right: move by word (ESC b / ESC f work in zsh, bash, readline and nvim)
+  { key = "LeftArrow", mods = "OPT", action = act.SendString("\x1bb") },
+  { key = "RightArrow", mods = "OPT", action = act.SendString("\x1bf") },
 }
 
 for i = 1, 9 do
@@ -71,24 +87,53 @@ config.colors = {
   cursor_fg = "#011423",
   selection_bg = "#033259",
   selection_fg = "#CBE0F0",
-  ansi = { "#214969", "#E52E2E", "#44FFB1", "#FFE073", "#0FC5ED", "#a277ff", "#24EAF7", "#24EAF7" },
-  brights = { "#214969", "#E52E2E", "#44FFB1", "#FFE073", "#A277FF", "#a277ff", "#24EAF7", "#24EAF7" },
+  ansi = { "#214969", "#E52E2E", "#44FFB1", "#FFE073", "#0FC5ED", "#a277ff", "#24EAF7", "#CBE0F0" },
+  brights = { "#214969", "#E52E2E", "#44FFB1", "#FFE073", "#A277FF", "#a277ff", "#24EAF7", "#FFFFFF" },
+  split = "#214969",
+  scrollbar_thumb = "#214969",
+  tab_bar = {
+    background = "#011423",
+    active_tab = { bg_color = "#033259", fg_color = "#CBE0F0" },
+    inactive_tab = { bg_color = "#011423", fg_color = "#5B7C99" },
+    inactive_tab_hover = { bg_color = "#033259", fg_color = "#CBE0F0" },
+    new_tab = { bg_color = "#011423", fg_color = "#5B7C99" },
+    new_tab_hover = { bg_color = "#033259", fg_color = "#CBE0F0" },
+  },
 }
+
+local function short_host(h)
+  return (h:gsub("%..*$", "")):lower()
+end
 
 wezterm.on("update-right-status", function(window, pane)
   local cwd_uri = pane:get_current_working_dir()
   local cwd = "~"
+  local remote_host = nil
   if cwd_uri then
     local path = cwd_uri.file_path or cwd_uri.path or ""
-    cwd = path:gsub(os.getenv("HOME"), "~")
+    local home = wezterm.home_dir
+    if home and path:sub(1, #home) == home then
+      path = "~" .. path:sub(#home + 1)
+    end
+    if path ~= "" then
+      cwd = path
+    end
+    local host = cwd_uri.host
+    if host and host ~= "" and short_host(host) ~= short_host(wezterm.hostname()) then
+      remote_host = host
+    end
   end
 
-  window:set_right_status(wezterm.format({
-    { Foreground = { Color = "#2CF9ED" } },
-    { Text = " " .. window:active_workspace() .. " " },
-    { Foreground = { Color = "#CBE0F0" } },
-    { Text = cwd .. " " },
-  }))
+  local items = {}
+  if remote_host then
+    table.insert(items, { Foreground = { Color = "#FFE073" } })
+    table.insert(items, { Text = " " .. remote_host .. " " })
+  end
+  table.insert(items, { Foreground = { Color = "#2CF9ED" } })
+  table.insert(items, { Text = " " .. window:active_workspace() .. " " })
+  table.insert(items, { Foreground = { Color = "#CBE0F0" } })
+  table.insert(items, { Text = cwd .. " " })
+  window:set_right_status(wezterm.format(items))
 end)
 
 return config
