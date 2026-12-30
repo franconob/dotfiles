@@ -149,4 +149,8 @@ wezterm.on("update-right-status", function(window, pane)
   window:set_right_status(wezterm.format(items))
 end)
 
+if not is_mac then
+  config.enable_wayland = false
+end
+
 return config
