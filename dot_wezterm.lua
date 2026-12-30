@@ -2,9 +2,11 @@ local wezterm = require("wezterm")
 local act = wezterm.action
 
 local config = wezterm.config_builder()
+local is_mac = wezterm.target_triple:find("darwin") ~= nil
 
 config.font = wezterm.font("MesloLGS Nerd Font Mono")
-config.font_size = 15
+-- Linux calcula los puntos a 96 DPI y macOS a 72: el mismo número se ve más grande
+config.font_size = is_mac and 15 or 12
 
 config.default_prog = { "/bin/zsh", "-l" }
 -- prompts only when something besides an idle shell is running
@@ -18,7 +20,9 @@ config.adjust_window_size_when_changing_font_size = false
 config.audible_bell = "Disabled"
 config.inactive_pane_hsb = { saturation = 0.9, brightness = 0.75 }
 
-config.front_end = "WebGpu"
+if is_mac then
+  config.front_end = "WebGpu"
+end
 config.max_fps = 120
 config.animation_fps = 120
 
@@ -62,13 +66,22 @@ config.keys = {
   { key = "[", mods = "LEADER", action = act.ActivateCopyMode },
   -- Leader + Ctrl-a sends a literal Ctrl-a to the shell (beginning-of-line)
   { key = "a", mods = "LEADER|CTRL", action = act.SendKey({ key = "a", mods = "CTRL" }) },
-  -- iTerm-style splits
-  { key = "d", mods = "CMD", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
-  { key = "d", mods = "CMD|SHIFT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
   -- Option+Left/Right: move by word (ESC b / ESC f work in zsh, bash, readline and nvim)
   { key = "LeftArrow", mods = "OPT", action = act.SendString("\x1bb") },
   { key = "RightArrow", mods = "OPT", action = act.SendString("\x1bf") },
 }
+
+-- splits directos: Cmd en macOS; en Linux, Super lo usa GNOME
+local splits = is_mac
+    and { { "d", "CMD", "SplitHorizontal" }, { "d", "CMD|SHIFT", "SplitVertical" } }
+  or { { "D", "CTRL|SHIFT", "SplitHorizontal" }, { "E", "CTRL|SHIFT", "SplitVertical" } }
+for _, s in ipairs(splits) do
+  table.insert(config.keys, {
+    key = s[1],
+    mods = s[2],
+    action = act[s[3]]({ domain = "CurrentPaneDomain" }),
+  })
+end
 
 for i = 1, 9 do
   table.insert(config.keys, {
