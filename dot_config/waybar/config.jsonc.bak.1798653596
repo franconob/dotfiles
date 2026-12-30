@@ -1,0 +1,67 @@
+{
+  "layer": "top",
+  "height": 36,
+  "margin-top": 8,
+  "margin-left": 10,
+  "margin-right": 10,
+  "spacing": 14,
+  "modules-left": [
+    "sway/workspaces",
+    "sway/mode"
+  ],
+  "modules-center": [
+    "sway/window"
+  ],
+  "modules-right": [
+    "pulseaudio",
+    "network",
+    "battery",
+    "clock",
+    "tray"
+  ],
+  "sway/workspaces": {
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": []
+    },
+    "format": "{name} {windows}",
+    "format-window-separator": " ",
+    "window-rewrite-default": "",
+    "window-rewrite": {
+      "class<.*wezterm.*>": "",
+      "class<[Ss]lack>": "",
+      "class<.*[Ff]irefox.*>": "",
+      "class<.*[Cc]hrom.*>": "",
+      "class<.*[Ee]dge.*>": "󰇩",
+      "class<[Cc]ode|[Cc]ursor>": "",
+      "class<.*Nautilus.*>": "",
+      "class<[Ss]potify>": "",
+      "class<[Zz]oom>": ""
+    }
+  },
+  "sway/window": {
+    "max-length": 60
+  },
+  "pulseaudio": {
+    "format": "vol {volume}%",
+    "format-muted": "mute"
+  },
+  "network": {
+    "format-wifi": "{essid}",
+    "format-ethernet": "eth",
+    "format-disconnected": "sin red"
+  },
+  "battery": {
+    "format": "bat {capacity}%",
+    "format-charging": "bat {capacity}% +",
+    "states": {
+      "warning": 30,
+      "critical": 15
+    }
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}"
+  }
+}

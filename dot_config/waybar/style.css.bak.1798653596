@@ -1,0 +1,10 @@
+* { font-family: "MesloLGS Nerd Font"; font-size: 16px; min-height: 0; }
+window#waybar { background: rgba(1, 20, 35, 0.95); color: #CBE0F0; border-radius: 10px; }
+#workspaces button { padding: 0 10px; color: #5B7C99; border: none; border-radius: 8px; }
+#workspaces button.focused { background: #033259; color: #47FF9C; }
+#workspaces button.urgent { background: #E52E2E; color: #FFFFFF; }
+#mode { color: #FFE073; }
+#clock { color: #2CF9ED; }
+#tray { padding-right: 10px; }
+#battery.warning { color: #FFE073; }
+#battery.critical { color: #E52E2E; }

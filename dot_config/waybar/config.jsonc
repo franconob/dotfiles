@@ -1,0 +1,99 @@
+{
+  "layer": "top",
+  "height": 40,
+  "margin-top": 8,
+  "margin-left": 10,
+  "margin-right": 10,
+  "spacing": 8,
+  "modules-left": [
+    "custom/logo",
+    "cpu",
+    "memory",
+    "sway/mode"
+  ],
+  "modules-center": [
+    "sway/workspaces"
+  ],
+  "modules-right": [
+    "tray",
+    "pulseaudio",
+    "network",
+    "battery",
+    "clock",
+    "custom/power"
+  ],
+  "sway/workspaces": {
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": []
+    },
+    "format": "{name} {windows}",
+    "format-window-separator": " ",
+    "window-rewrite-default": "",
+    "window-rewrite": {
+      "class<.*wezterm.*>": "",
+      "class<[Ss]lack>": "",
+      "class<.*[Ff]irefox.*>": "",
+      "class<.*[Cc]hrom.*>": "",
+      "class<.*[Ee]dge.*>": "󰇩",
+      "class<[Cc]ode|[Cc]ursor>": "",
+      "class<.*Nautilus.*>": "",
+      "class<[Ss]potify>": "",
+      "class<[Zz]oom>": ""
+    }
+  },
+  "pulseaudio": {
+    "format": " {volume}%",
+    "format-muted": ""
+  },
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰖪",
+    "tooltip-format": "{essid} {ipaddr}",
+    "on-click": "wezterm start -- nmtui"
+  },
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-charging": " {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "states": {
+      "warning": 30,
+      "critical": 15
+    }
+  },
+  "clock": {
+    "format": " {:%H:%M}",
+    "tooltip-format": "{:%A %d de %B de %Y}"
+  },
+  "custom/logo": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "fuzzel"
+  },
+  "custom/power": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "swaynag -t warning -m 'Salir de Sway?' -B 'Salir' 'swaymsg exit'"
+  },
+  "cpu": {
+    "format": " {usage}%",
+    "interval": 5
+  },
+  "memory": {
+    "format": "󰍛 {percentage}%",
+    "interval": 10
+  },
+  "tray": {
+    "spacing": 12,
+    "icon-size": 18
+  }
+}
