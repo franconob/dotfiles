@@ -1,3 +1,13 @@
+# PATH primero: en Linux, oh-my-posh y otras herramientas viven en ~/.local/bin
+typeset -U path PATH
+export PROTO_HOME="$HOME/.proto"
+if [[ "$OSTYPE" == darwin* ]]; then
+  export PNPM_HOME="$HOME/Library/pnpm"
+else
+  export PNPM_HOME="$HOME/.local/share/pnpm"
+fi
+path=("$PROTO_HOME/shims" "$PROTO_HOME/bin" "$PNPM_HOME" "$HOME/.local/bin" $path)
+
 # Prompt
 if command -v oh-my-posh >/dev/null && [[ -f "$HOME/.config/ohmyposh/base.toml" ]]; then
   eval "$(oh-my-posh init zsh --config "$HOME/.config/ohmyposh/base.toml")"
@@ -124,14 +134,12 @@ fi
 
 # --- Bat (better cat) ---
 export BAT_THEME=tokyonight_night
-alias cat="bat"
+command -v bat >/dev/null && alias cat="bat"
 
 # --- Eza (better ls) ---
-alias ls="eza --color=auto --long --git --no-filesize --icons=auto --no-time"
+command -v eza >/dev/null && alias ls="eza --color=auto --long --git --no-filesize --icons=auto --no-time"
 
 # --- Zoxide (better cd) ---
-
-typeset -U path PATH
 
 # keybindings
 bindkey -e
@@ -156,6 +164,9 @@ setopt hist_verify
 # completion using arrow keys (based on history)
 bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
+# algunas terminales en Linux mandan estas secuencias para las flechas
+bindkey '^[OA' history-substring-search-up
+bindkey '^[OB' history-substring-search-down
 
 
 
@@ -180,21 +191,7 @@ if [[ -o interactive && -t 0 && -t 1 ]] && command -v atuin >/dev/null; then
   eval "$(atuin init zsh --disable-up-arrow)"
 fi
 
-export PATH="$HOME/.local/bin:$PATH"
-
-# pnpm
-export PNPM_HOME="/Users/fherrero/Library/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME:"*) ;;
-  *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-# pnpm end
-
 if command -v zoxide >/dev/null; then
   eval "$(zoxide init zsh --cmd cd)"
 fi
 
-
-# proto
-export PROTO_HOME="$HOME/.proto";
-export PATH="$PROTO_HOME/shims:$PROTO_HOME/bin:$PATH";
